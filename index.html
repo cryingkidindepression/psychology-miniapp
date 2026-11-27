@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Психологическая поддержка</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #FFFFFF;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #2F4F4F;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 16px 16px 8px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      color: #2F4F4F;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #6B8E8E;
+      margin-top: 4px;
+    }
+
+    /* ---------- Вкладки ---------- */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      background: #FFFFFF;
+      z-index: 10;
+    }
+
+    .tab {
+      flex: 1;
+      background: #F0FFF0;
+      color: #2F4F4F;
+      border: 1.5px solid transparent;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .tab.active {
+      background: #A8E6CF;
+      border-color: #7BC9A8;
+    }
+
+    .tab-content {
+      display: none;
+      flex: 1;
+      padding: 0 16px 16px;
+      flex-direction: column;
+    }
+
+    .tab-content.active {
+      display: flex;
+    }
+
+    /* ---------- Чат с ИИ ---------- */
+    .chat-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #F0FFF0;
+      border-radius: 14px;
+      padding: 14px;
+      min-height: 0;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 10px;
+      min-height: 200px;
+      max-height: 55vh;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .msg.bot {
+      background: #FFFFFF;
+      border-left: 3px solid #A8E6CF;
+      align-self: flex-start;
+      border-radius: 12px 12px 12px 2px;
+    }
+
+    .msg.user {
+      background: #A8E6CF;
+      color: #2F4F4F;
+      align-self: flex-end;
+      border-radius: 12px 12px 2px 12px;
+    }
+
+    .msg.error {
+      background: #FFF0F0;
+      border-left: 3px solid #E8A8A8;
+      color: #A33;
+      align-self: flex-start;
+    }
+
+    .msg.booking-hint {
+      background: #FFFFFF;
+      border: 1.5px dashed #A8E6CF;
+      align-self: flex-start;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .msg.booking-hint button {
+      margin-top: 8px;
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chat-input-row textarea {
+      flex: 1;
+      border: 1.5px solid #A8E6CF;
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #2F4F4F;
+      background: #FFFFFF;
+      outline: none;
+      resize: none;
+      min-height: 46px;
+      max-height: 120px;
+    }
+
+    .chat-input-row textarea:focus {
+      border-color: #7BC9A8;
+    }
+
+    .chat-input-row button {
+      background: #A8E6CF;
+      color: #2F4F4F;
+      border: none;
+      border-radius: 10px;
+      padding: 0 18px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .chat-input-row button:hover { background: #92DDBA; }
+    .chat-input-row button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* ---------- Запись ---------- */
+    .card {
+      background: #F0FFF0;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    input, button {
+      font-family: inherit;
+    }
+
+    input {
+      width: 100%;
+      border: 1.5px solid #A8E6CF;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 15px;
+      color: #2F4F4F;
+      background: #FFFFFF;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus { border-color: #7BC9A8; }
+
+    button.primary {
+      background: #A8E6CF;
+      color: #2F4F4F;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 20px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 10px;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    button.primary:hover { background: #92DDBA; }
+    button.primary:active { transform: scale(0.98); }
+    button.primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .success {
+      background: #FFFFFF;
+      border-left: 4px solid #A8E6CF;
+      padding: 14px;
+      margin-top: 14px;
+      border-radius: 0 10px 10px 0;
+      font-size: 14px;
+      display: none;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #6B8E8E;
+      margin-top: 8px;
+      text-align: center;
+      padding: 0 16px 16px;
+    }
+
+    .quick-replies {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .quick-replies button {
+      background: #FFFFFF;
+      border: 1.5px solid #A8E6CF;
+      color: #2F4F4F;
+      border-radius: 20px;
+      padding: 8px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s;
+    }
+
+    .quick-replies button:hover { background: #F0FFF0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Психологическая поддержка</h1>
+    <p class="subtitle">Анонимно. Безопасно. Рядом.</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('chat', this)">💬 ИИ-помощник</button>
+    <button class="tab" onclick="switchTab('book', this)">📅 Запись</button>
+  </div>
+
+  <!-- Вкладка 1: Чат с ИИ -->
+  <div id="tab-chat" class="tab-content active">
+    <div class="chat-box">
+      <div class="messages" id="messages">
+        <div class="msg bot">Здравствуйте. Я рядом, чтобы выслушать и поддержать. Опишите, что вас беспокоит — я постараюсь помочь.</div>
+      </div>
+
+      <div class="quick-replies" id="quickReplies">
+        <button onclick="quickAsk('Мне тревожно перед экзаменом')">Тревога перед экзаменом</button>
+        <button onclick="quickAsk('Я поссорился с другом')">Ссора с другом</button>
+        <button onclick="quickAsk('Не могу найти мотивацию учиться')">Нет мотивации</button>
+      </div>
+
+      <div class="chat-input-row">
+        <textarea id="ai-input" rows="1" placeholder="Напишите сообщение..."></textarea>
+        <button id="ai-btn" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Вкладка 2: Запись к психологу -->
+  <div id="tab-book" class="tab-content">
+    <div class="card">
+      <h2>📅 Запись к психологу</h2>
+      <input id="slot-input" placeholder="Удобное время (например, вт 15:00)">
+      <button class="primary" id="book-btn" onclick="bookSlot()">Записаться</button>
+      <div id="book-response" class="success"></div>
+      <p class="hint" style="padding:8px 0 0; text-align:left;">
+        Психолог свяжется с вами анонимно через бота. Имя и телефон указывать не нужно.
+      </p>
+    </div>
+  </div>
+
+  <p class="hint">Если вам нужна срочная помощь — обратитесь к взрослому, которому доверяете</p>
+
+  <script>
+    // ⚠️ ЗАМЕНИТЕ НА АДРЕС ВАШЕГО БЭКЕНДА (Render)
+    const API = "https://ваш-бэкенд.onrender.com";
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+    const initData = tg?.initData || "";
+
+    // ---------- Переключение вкладок ----------
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + name).classList.add('active');
+    }
+
+    // ---------- Чат ----------
+    const messagesEl = document.getElementById('messages');
+
+    function addMessage(text, type) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + type;
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return div;
+    }
+
+    function addBookingHint() {
+      const div = document.createElement('div');
+      div.className = 'msg booking-hint';
+      div.innerHTML = 'Похоже, вам может быть полезна встреча с психологом. Хотите записаться?<br>' +
+        '<button class="primary" style="margin-top:8px;" onclick="goToBooking()">Записаться к психологу</button>';
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function goToBooking() {
+      const bookTabBtn = document.querySelectorAll('.tab')[1];
+      switchTab('book', bookTabBtn);
+    }
+
+    function quickAsk(text) {
+      document.getElementById('ai-input').value = text;
+      sendMessage();
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('ai-input');
+      const btn = document.getElementById('ai-btn');
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMessage(text, 'user');
+      input.value = '';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(API + "/ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text })
+        });
+        if (!res.ok) throw new Error("Сервер недоступен");
+        const data = await res.json();
+
+        addMessage(data.reply, 'bot');
+
+        // Если бэкенд рекомендует запись — показываем кнопку
+        if (data.recommend_booking) {
+          addBookingHint();
+        }
+      } catch (e) {
+        addMessage("Не удалось получить ответ. Попробуйте ещё раз через минуту.", 'error');
+      } finally {
+        btn.disabled = false;
+        input.focus();
+      }
+    }
+
+    // Отправка по Enter (Shift+Enter — перенос строки)
+    document.getElementById('ai-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    // ---------- Запись ----------
+    async function bookSlot() {
+      const input = document.getElementById('slot-input');
+      const btn = document.getElementById('book-btn');
+      const resp = document.getElementById('book-response');
+      const slot = input.value.trim();
+
+      if (!slot) {
+        alert("Укажите удобное время");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Отправляю...";
+      resp.style.display = "none";
+
+      try {
+        const res = await fetch(API + "/book", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slot, initData })
+        });
+        if (!res.ok) throw new Error("Сервер недоступен");
+        resp.textContent = "✅ Заявка отправлена. Психолог свяжется с вами анонимно через бота.";
+        resp.style.display = "block";
+        input.value = "";
+      } catch (e) {
+        alert("Не удалось отправить заявку. Попробуйте позже.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Записаться";
+      }
+    }
+  </script>
+</body>
+</html>
